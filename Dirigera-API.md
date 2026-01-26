@@ -332,8 +332,24 @@ One or more of these fields needs to be filled: WEIGHT, AMOUNT and TYPE, KOLLI a
       "LOADDATE": "2026-01-23",
       "UNLOADDATE": "2026-01-23",
       "CUSTOMERID": "601050",
-      "CUSTOMERNAME": "Example Customer AB"
+      "CUSTOMERNAME": "Example Customer AB",
+      "SENDER": "Sender Name",
+      "SENDERADRESS": "Road 123",
+      "SENDERCITY": "A City",
+      "SENDERPOSTCODE": "99999",
+      "SENDERCOUNTRY": "Sverige",
+      "RECEIVER": "Receiver Name",
+      "RECEIVERADRESS": "Road 321",
+      "RECEIVERCITY": "Another City",
+      "RECEIVERPOSTCODE": "98323",
+      "RECEIVERCOUNTRY": "Danmark",
+      "GOODS": [
+        {
+          "WEIGHT": 40000
+        }
+      ]
     }
   ]
 }
+
 
