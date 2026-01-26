@@ -109,7 +109,7 @@ The `ORDER` array contains one or more order objects.
 | RECEIVERPHONENO | String | No | Receiver phone number | +46 703 321 32
 | RECEIVERNOTIFICATIONMODE | String | No | If receiver should be notified | "Phone", "Email"
 | ORDERSTATUS | String | No | Order lifecycle status | Ny |
-| ECONNOMYSTATUS | String | No | Financial or invoicing status | Status of billing |
+| ECONOMYSTATUS | String | No | Financial or invoicing status | Status of billing |
 | LITTERA | String | No | Project or internal transport code | STEHER02 |
 | WAYBILLNO | String | No | Waybill or transport document number | 123 456 789 1 |
 | OPERATION | String | No | Type of transport operation | Jordbruk Tank |
