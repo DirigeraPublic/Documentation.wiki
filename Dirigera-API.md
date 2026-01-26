@@ -271,7 +271,7 @@ The `GOODS` array describes the transported goods.
     }
   ]
 }
-´´´
+```
 
 ## Minimum required JSON
 
