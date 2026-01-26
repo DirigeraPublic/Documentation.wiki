@@ -86,6 +86,26 @@ The `ORDER` array contains one or more order objects.
 | CONTACTEMAIL | String | No | Contact person email | first@lastname.com |
 | CONTACTTELEFONNR | String | No | Contact person phone number | +5613 13 13 13 |
 | SYSTTEMPARTNER | String | No | System or partner reference | Your system |
+| SENDER | String | Yes | Sender name | Sender Name
+| SENDERADRESS | String | Yes | Sender street address | Road 123
+| SENDERCITY | String | Yes | Sender city | A City
+| SENDERPOSTCODE | String | Yes | Sender postal code | 99999
+| SENDERCOUNTRY | String | Yes | Sender country | Sverige
+| SENDERZONE | String | No | Sender zone or area | Zone 1
+| SENDERROADDESCRIPTION | String | No | Road or access description | Turn right at the lights
+| SENDERREFERENCE | String | No | Sender reference | 3145 321
+| SENDERCONTACT | String | No | Sender contact person | Maria
+| SENDERPHONENO | String | No | Sender phone number | +46 78 34 34 34
+| RECEIVER | String | Yes | Receiver name | Receiver Name
+| RECEIVERADRESS | String | Yes | Receiver street address | Road 321
+| RECEIVERCITY | String | Yes | Receiver city | Another City
+| RECEIVERPOSTCODE | String | Yes | Receiver postal code | 98323
+| RECEIVERCOUNTRY | String | Yes | Receiver country | Danmark
+| RECEIVERZONE | String | No | Receiver zone or area | Zone 3
+| RECEIVERROADDESCRIPTION | String | No | Road or access description | Use the left entrance
+| RECEIVERREFERENCE | String | No | Receiver reference | 31234123
+| RECEIVERCONTACT | String | No | Receiver contact person | Erik
+| RECEIVERPHONENO | String | No | Receiver phone number | +46 703 321 32
 | ORDERSTATUS | String | No | Order lifecycle status | Ny |
 | ECONNOMYSTATUS | String | No | Financial or invoicing status | Status of billing |
 | LITTERA | String | No | Project or internal transport code | STEHER02 |
@@ -200,26 +220,26 @@ The `GOODS` array describes the transported goods.
       "CONTACTEMAIL": "anna.andersson@examplecustomer.se",
       "CONTACTTELEFONNR": "+4613131313",
       "SYSTTEMPARTNER": "CustomerERP",
-      "SENDER": "",
-      "SENDERADRESS": "",
-      "SENDERCITY":"",
-      "SENDERPOSTCODE": "",
-      "SENDERCOUNTRY": "",
-      "SENDERZONE":"",
-      "SENDERROADDESCRIPTION": "",
-      "SENDERREFERENCE": "",
-      "SENDERCONTACT": "",
-      "SENDERPHONENO": "",
-      "RECEIVER": "",
-      "RECEIVERADRESS": "",
-      "RECEIVERCITY":"",
-      "RECEIVERPOSTCODE": "",
-      "RECEIVERCOUNTRY": "",
-      "RECEIVERZONE":"",
-      "RECEIVERROADDESCRIPTION": "",
-      "RECEIVERREFERENCE": "",
-      "RECEIVERCONTACT": "",
-      "RECEIVERHONENO": "",
+      "SENDER": "Sender Name",
+      "SENDERADRESS": "Road 123",
+      "SENDERCITY":"A City",
+      "SENDERPOSTCODE": "99999",
+      "SENDERCOUNTRY": "Sverige",
+      "SENDERZONE":"Zone 1",
+      "SENDERROADDESCRIPTION": "Turn right at the lights",
+      "SENDERREFERENCE": "3145 321",
+      "SENDERCONTACT": "Maria",
+      "SENDERPHONENO": "+46 78 34 34 34",
+      "RECEIVER": "Receiver Name",
+      "RECEIVERADRESS": "Road 321",
+      "RECEIVERCITY":"Another City",
+      "RECEIVERPOSTCODE": "98323",
+      "RECEIVERCOUNTRY": "Danmark",
+      "RECEIVERZONE":"Zone 3",
+      "RECEIVERROADDESCRIPTION": "Use the left entrance",
+      "RECEIVERREFERENCE": "31234123",
+      "RECEIVERCONTACT": "Erik",
+      "RECEIVERHONENO": "+46703 321 32",
       "ORDERSTATUS": "Ny",
       "ECONNOMYSTATUS": "Ej fakturerad",
       "LITTERA": "STEHER02",
