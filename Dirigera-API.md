@@ -145,8 +145,9 @@ The `Additions` array defines special delivery or transport requirements.
 ## Goods Object
 
 The `GOODS` array describes the transported goods.
+
 Though no specific field is required for at the creation. 
-One of these fields needs to be filled: WEIGHT, AMOUNT and TYPE, KOLLI and KOLLITYPE
+One or more of these fields needs to be filled: WEIGHT, AMOUNT and TYPE, KOLLI and KOLLITYPE
 
 | Field | Type | Required | Description | Example / Notes |
 |------|------|----------|-------------|-----------------|
