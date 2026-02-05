@@ -177,6 +177,9 @@ One or more of these fields needs to be filled: WEIGHT, AMOUNT and TYPE, KOLLI a
 | ADRClass | String | No | ADR hazard class | 1 |
 | ADRWEIGHT | Integer | No | Weight of ADR goods (kg) | 14 |
 | TYPEOFGOODS | String | No | Type of goods | Terrakomp Lutande |
+| CONTAINERTYPE | String | No | Type of container| Silo or Skip, ect |
+| TAGGID | String | No | ID for container | Currents containers ID tag |
+| CONTAINERNBR | String | No | Name or number for container | Silo: 1 |
 
 ---
 
