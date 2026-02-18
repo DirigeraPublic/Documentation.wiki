@@ -7,6 +7,7 @@ This documentation describes the JSON message structure used to create and updat
 ## Table of Contents
 
 - [Overview](#overview)
+- [Authentication](#authentication)
 - [Message Types](#message-types)
 - [Message Header](#message-header)
 - [Order Object](#order-object)
@@ -27,6 +28,105 @@ Each message contains:
 - Optional additions and goods objects
 
 All dates and times must follow **ISO 8601** formatting.
+
+---
+
+## Authentication
+
+All requests to the **Dirigera Order API** must be authenticated using an **API key**.
+
+Authentication is performed **per HTTP request** using a custom request header.  
+Requests without valid authentication will be rejected before any business logic is executed.
+
+---
+
+### Authentication Method
+
+| Property | Value |
+|--------|-------|
+| Type | API Key |
+| Location | HTTP Header |
+| Header Name | `X-API-KEY` |
+| Transport Security | HTTPS (strongly recommended) |
+
+---
+
+### Required HTTP Header
+
+Each request **must** include the following header:
+
+| Header | Required | Description |
+|------|----------|-------------|
+| `X-API-KEY` | Yes | API key issued by HNT – Dirigera |
+
+**Example**
+
+```
+X-API-KEY: xxx
+```
+
+---
+
+### Authentication Flow
+
+1. The API checks the `X-API-KEY` header on every request.
+2. If the header is missing, the request is rejected.
+3. If the header is present, the API key is validated.
+4. On successful authentication, the request is processed.
+5. On failure, the request is terminated immediately.
+
+Authentication is enforced globally and applies to **all endpoints**.
+
+---
+
+### Authentication Errors
+
+| HTTP Status | Meaning |
+|------------|---------|
+| `401 Unauthorized` | Missing or invalid API key |
+| `500 Internal Server Error` | Unexpected authentication error |
+
+Error responses are returned as **plain text**.
+
+---
+
+### Error Examples
+
+**Missing API key**
+
+```
+HTTP/1.1 401 Unauthorized
+Authentication failed: No api key found
+```
+
+**Invalid API key**
+
+```
+HTTP/1.1 401 Unauthorized
+Authentication failed: Invalid API key
+```
+
+---
+
+### Security Notes & Best Practices
+
+- API keys must be treated as **confidential secrets**
+- Do not embed API keys in client-side applications
+- Rotate API keys periodically
+- Always use **HTTPS** to prevent key interception
+- API keys are validated per request; no session state is maintained
+
+---
+
+### Example Request (cURL)
+
+```bash
+curl -X POST https://api.example.com/Order \
+  -H "Content-Type: application/json" \
+  -H "X-API-KEY: dgr_9F7aC2KXqP4mW8RZLJtH3V6sEUBN5YQ" \
+  -d @order.json
+```
+
 
 ---
 
