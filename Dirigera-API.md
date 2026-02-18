@@ -110,7 +110,7 @@ Authentication failed: Invalid API key
 ### Example Request (cURL)
 
 ```bash
-curl -X POST https://api.example.com/Order \
+curl -X POST https://api.example.com/ \
   -H "Content-Type: application/json" \
   -H "X-API-KEY: xxx" \
   -d @order.json
