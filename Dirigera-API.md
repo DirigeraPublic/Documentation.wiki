@@ -105,17 +105,6 @@ Authentication failed: No api key found
 HTTP/1.1 401 Unauthorized
 Authentication failed: Invalid API key
 ```
-
----
-
-### Security Notes & Best Practices
-
-- API keys must be treated as **confidential secrets**
-- Do not embed API keys in client-side applications
-- Rotate API keys periodically
-- Always use **HTTPS** to prevent key interception
-- API keys are validated per request; no session state is maintained
-
 ---
 
 ### Example Request (cURL)
@@ -123,7 +112,7 @@ Authentication failed: Invalid API key
 ```bash
 curl -X POST https://api.example.com/Order \
   -H "Content-Type: application/json" \
-  -H "X-API-KEY: dgr_9F7aC2KXqP4mW8RZLJtH3V6sEUBN5YQ" \
+  -H "X-API-KEY: xxx" \
   -d @order.json
 ```
 
