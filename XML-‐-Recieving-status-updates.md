@@ -8,7 +8,7 @@ The OrderStatus XML message allows you to receive transport order information in
 
 ## Requesting status for orders
 
-If you are requesting the information yourself. Then this can be done with the webbapi.
+If you are requesting the information yourself. Then this can be done with the Dirigera API.
 
 ### Endpoint
 
