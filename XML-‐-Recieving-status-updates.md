@@ -24,12 +24,6 @@ Content-Type: application/xml
 
 ## XML Structure
 
-### Root Element
-
-```xml
-<OrderStatus xmlns="http://schemas.dirigera.se/order/v1">
-```
-
 ### Complete Example
 
 ```xml
@@ -129,7 +123,7 @@ Content-Type: application/xml
 |-------|------|----------|-------------|
 | `ORDERSTATUS` | String | Yes | Current status of the order |
 | `ECONOMYSTATUS` | String | No | Financial/billing status |
-
+<!-- 
 #### Valid Order Status Values
 
 - `CREATED` - Order created
@@ -150,7 +144,7 @@ Content-Type: application/xml
 - `PAID` - Payment received
 - `PARTIAL_PAYMENT` - Partial payment received
 - `OVERDUE` - Payment overdue
-
+-->
 ### Delivery Information Fields
 
 | Field | Type | Required | Description |
