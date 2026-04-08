@@ -166,8 +166,8 @@ The `ORDER` array contains one or more order objects.
 | UNLOADTIME | Time | No | Earliest unloading time | 10:00 |
 | UNLOADTIMETO | Time | No | Latest unloading time | 12:00 |
 | AVAILABILITYDATE | Date | No | Date when goods are available | 2026-01-23 |
-| CUSTOMERID | String | No | Customer identifier | 601050 |
-| CUSTOMERNAME | String | Yes | Customer name | NAME |
+| CUSTOMERID | String | Yes | Customer identifier | 601050 |
+| CUSTOMERNAME | String | No | Customer name | NAME |
 | CUSTOMERPHONE | String | No | Customer phone number | +4678 89 89 89 |
 | CUSTOMEREMAIL | String | No | Customer email address | email@email.com |
 | CUSTOMERORDERID | String | No | Customer’s own order reference | 123456789 |
@@ -186,6 +186,7 @@ The `ORDER` array contains one or more order objects.
 | SENDERCONTACT | String | No | Sender contact person | Maria
 | SENDERPHONENO | String | No | Sender phone number | +46 78 34 34 34
 | SENDERNOTIFICATIONMODE | String | No | If sender should be notified | "Phone", "Email"
+| SENDERCUSTOMERID| String | No | Identification for senders customer | 54321
 | RECEIVER | String | Yes | Receiver name | Receiver Name
 | RECEIVERADRESS | String | Yes | Receiver street address | Road 321
 | RECEIVERCITY | String | Yes | Receiver city | Another City
@@ -197,6 +198,7 @@ The `ORDER` array contains one or more order objects.
 | RECEIVERCONTACT | String | No | Receiver contact person | Erik
 | RECEIVERPHONENO | String | No | Receiver phone number | +46 703 321 32
 | RECEIVERNOTIFICATIONMODE | String | No | If receiver should be notified | "Phone", "Email"
+| RECEIVERCUSTOMERID| String | No | Identification for receiver customer | 12345
 | ORDERSTATUS | String | No | Order lifecycle status | Ny |
 | ECONOMYSTATUS | String | No | Financial or invoicing status | Status of billing |
 | LITTERA | String | No | Project or internal transport code | STEHER02 |
