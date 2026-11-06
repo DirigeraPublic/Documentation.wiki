@@ -216,6 +216,38 @@ The `ORDER` array contains one or more order objects.
 | WEIGHT | Integer | No | Total weight of shipment (kg) | Calculated if not given |
 | ADR | Boolean | No | Indicates dangerous goods | true / false |
 | KM | Integer | No | Distance in kilometers | 446 |
+| ORDEREDWEIGHT | Number | No | Ordered weight (kg) | 40000 |
+| LOADEDWEIGHT | Number | No | Loaded weight (kg) | 39850 |
+| DELIVEREDWEIGHT | Number | No | Unloaded/delivered weight (kg) | 39850 |
+| RETURNWEIGHT | Number | No | Returned weight (kg) | 0 |
+| LOADARRIVALDATE | Date | No | Date of arrival at loading | 2026-01-23 |
+| LOADARRIVALTIME | Time | No | Time of arrival at loading | 07:45 |
+| LOADDEPARTURETIME | Time | No | Time of departure from loading | 08:30 |
+| LOADWAITTIME | Integer | No | Waiting time at loading (minutes) | 15 |
+| UNLOADARRIVALDATE | Date | No | Date of arrival at unloading | 2026-01-23 |
+| UNLOADARRIVALTIME | Time | No | Time of arrival at unloading | 13:10 |
+| UNLOADDEPARTURETIME | Time | No | Time of departure from unloading | 13:40 |
+| UNLOADWAITTIME | Integer | No | Waiting time at unloading (minutes) | 0 |
+
+---
+
+## Updating an Order
+
+Send the order again with the same `ORDERID`. If an order with that `ORDERID` already exists in Dirigera, the message updates it instead of creating a new order.
+
+What can be updated depends on the order's current status in Dirigera:
+
+| Order status in Dirigera | What is updated |
+|---|---|
+| Ny, Läst, Ändr | All fields, including the goods rows. The order status is set to **Ändr**. |
+| Plan, Acc, Sänt, Mott, Last, Lastar, Lossar, Loss | Only `ORDEREDWEIGHT`, `LOADEDWEIGHT`, `DELIVEREDWEIGHT`, `RETURNWEIGHT`, `LOADARRIVALDATE`, `LOADARRIVALTIME`, `LOADDEPARTURETIME`, `LOADWAITTIME`, `UNLOADARRIVALDATE`, `UNLOADARRIVALTIME`, `UNLOADDEPARTURETIME`, `UNLOADWAITTIME` |
+| Any other status | Nothing |
+
+- Fields that are empty, `0` or `false` in the message are treated as not sent and keep their current value in Dirigera. An update cannot clear a field.
+- `ORDERSTATUS` in the message is ignored for updates.
+- If `GOODS` is sent and differs from the order's goods rows, the goods rows are replaced (only when all fields may be updated).
+- Every changed field is written to the order history with its old and new value. Changes that are not allowed are not saved, but are written to the order history so they can be followed up.
+- The response is the same as for a new order, also when some or all changes were not allowed.
 
 ---
 
