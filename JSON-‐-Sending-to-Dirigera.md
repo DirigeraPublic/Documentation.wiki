@@ -13,6 +13,8 @@ This documentation describes the JSON message structure used to create and updat
 - [Order Object](#order-object)
 - [Additions Object](#additions-object)
 - [Goods Object](#goods-object)
+- [Files Object](#files-object)
+- [Adding Files to an Existing Order](#adding-files-to-an-existing-order)
 - [Validation & Business Rules](#validation--business-rules)
 - [Example JSON Payload](#example-json-payload)
 
@@ -248,6 +250,7 @@ What can be updated depends on the order's current status in Dirigera:
 - If `GOODS` is sent and differs from the order's goods rows, the goods rows are replaced (only when all fields may be updated).
 - Every changed field is written to the order history with its old and new value. Changes that are not allowed are not saved, but are written to the order history so they can be followed up.
 - The response is the same as for a new order, also when some or all changes were not allowed.
+- Files in `FILES` are added to the order on every update, whatever its status. A file the order already has (same file name and content) is not added again. Files are never removed or replaced by an update. See [Files Object](#files-object).
 
 ---
 
@@ -306,6 +309,99 @@ One or more of these fields needs to be filled: WEIGHT, AMOUNT and TYPE, KOLLI a
 
 ---
 
+## Files Object
+
+The optional `FILES` array attaches one or more files to the order, for example a waybill or a photo. It can be sent when the order is created and in later updates.
+
+| Field | Type | Required | Description | Example / Notes |
+|------|------|----------|-------------|-----------------|
+| FILENAME | String | Yes | File name including extension, at most 255 characters | waybill_4011000570.pdf |
+| TYPE | String | No | Kind of file: `Fraktsedel` (waybill), `Underskrift` (signature), `Foto` (photo), `Dokument` (document) or `Annat` (other) | Fraktsedel (default `Dokument`) |
+| CONTENT | String | Yes | The file content encoded as base64, see [Encoding the File Content](#encoding-the-file-content) | JVBERi0xLjcK... |
+
+- The files are checked before the order is saved. If a file has no `FILENAME`, an unknown `TYPE`, or `CONTENT` that is not base64, the whole message is rejected with `400 Bad Request` naming the file, and nothing is saved.
+- Only the file name is kept; a path in `FILENAME` is removed.
+- A file the order already has (same file name and content) is not added again, so the same message can safely be sent twice.
+- Every file added is written to the order history. A `Fraktsedel` or `Dokument` marks the order as having a document.
+- Files are sent inside the JSON message, so very large files make a large request. Keep the total message size reasonable.
+
+```json
+"FILES": [
+  {
+    "FILENAME": "waybill_4011000570.pdf",
+    "TYPE": "Fraktsedel",
+    "CONTENT": "JVBERi0xLjcKJeLjz9MK..."
+  }
+]
+```
+
+### Encoding the File Content
+
+`CONTENT` is the file's raw bytes encoded as standard base64. This applies wherever files are sent: in `FILES` when an order is created or updated, and in [Adding Files to an Existing Order](#adding-files-to-an-existing-order).
+
+- Encode the file exactly as it is (PDF, JPG, PNG, ...). Do not convert it to text first.
+- Use the standard base64 alphabet: `A–Z`, `a–z`, `0–9`, `+` and `/`, with `=` padding at the end.
+- Line breaks and spaces inside the base64 are allowed (for example lines of 76 characters); they are removed before decoding.
+- Not accepted: URL-safe base64 (using `-` and `_`), and a data URI prefix such as `data:application/pdf;base64,`. Send only the base64 text.
+- The file must not be empty.
+- The JSON message itself is sent as UTF-8 (`Content-Type: application/json; charset=utf-8`). `FILENAME` and `TYPE` are ordinary JSON strings.
+
+A file that does not follow these rules rejects the whole message with `400 Bad Request` naming the file, and nothing is saved.
+
+Creating the base64 text from a file:
+
+| Environment | Command |
+|---|---|
+| PowerShell | `[Convert]::ToBase64String([IO.File]::ReadAllBytes("waybill.pdf"))` |
+| Linux | `base64 waybill.pdf` (line breaks in the output are fine) |
+| macOS | `base64 -i waybill.pdf` |
+| C# | `Convert.ToBase64String(File.ReadAllBytes("waybill.pdf"))` |
+| Delphi | `TNetEncoding.Base64.EncodeBytesToString(TFile.ReadAllBytes('waybill.pdf'))` |
+
+---
+
+## Adding Files to an Existing Order
+
+To add files to an order that is already in Dirigera, without sending the whole order again, POST only the files to `/OrderFiles/{ORDERID}`, where `{ORDERID}` is the `ORDERID` the order was sent with.
+
+```
+POST /OrderFiles/4011000570
+X-API-KEY: xxx
+Content-Type: application/json; charset=utf-8
+```
+
+```json
+{
+  "FILES": [
+    {
+      "FILENAME": "pod_4011000570.pdf",
+      "TYPE": "Underskrift",
+      "CONTENT": "JVBERi0xLjcKJeLjz9MK..."
+    }
+  ]
+}
+```
+
+- The file objects are the same as in [Files Object](#files-object), with the same rules: a bad file rejects the whole request with `400 Bad Request` and nothing is saved.
+- Files are added whatever the order's status. A file the order already has (same file name and content) is skipped, so the request can safely be sent again.
+- `404 Not Found` means there is no order with that `ORDERID`.
+
+**Response 200**
+
+```json
+{
+  "success": true,
+  "ORDERID": "4011000570",
+  "FILES": [
+    { "FILENAME": "pod_4011000570.pdf", "TYPE": "Underskrift", "SIZE": 48211, "STATUS": "saved" }
+  ]
+}
+```
+
+`STATUS` is `saved`, or `skipped` together with an `INFO` text when the order already has the file.
+
+---
+
 ## Validation & Business Rules
 
 - All required fields must be present
@@ -315,6 +411,7 @@ One or more of these fields needs to be filled: WEIGHT, AMOUNT and TYPE, KOLLI a
 - Total `WEIGHT` is calculated from goods if omitted
 - `DELIVERYTYPE` is read-only and controlled by Dirigera
 - If `ADR = true`, ADR-related fields must be consistent
+- Text fields may contain line breaks, for example in `LOADINFO`, `UNLOADINFO`, road descriptions or goods `INFO`. Send them as JSON escapes: `\n`, `\r\n` or `\r`; the Unicode separators ` `, ` ` and `\u0085` are also accepted. Every line break is stored as a Windows line break (CR LF), so it shows as a new line in Dirigera.
 
 ---
 
