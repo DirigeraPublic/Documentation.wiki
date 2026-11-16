@@ -411,7 +411,7 @@ Content-Type: application/json; charset=utf-8
 - Total `WEIGHT` is calculated from goods if omitted
 - `DELIVERYTYPE` is read-only and controlled by Dirigera
 - If `ADR = true`, ADR-related fields must be consistent
-- Text fields may contain line breaks, for example in `LOADINFO`, `UNLOADINFO`, road descriptions or goods `INFO`. Send them as JSON escapes: `\n`, `\r\n` or `\r`; the Unicode separators ` `, ` ` and `\u0085` are also accepted. Every line break is stored as a Windows line break (CR LF), so it shows as a new line in Dirigera.
+- Text fields may contain line breaks, for example in `LOADINFO`, `UNLOADINFO`, road descriptions or goods `INFO`. Send them as JSON escapes: `\n`, `\r\n` or `\r`; the Unicode separators ``, `` and `\u0085` are also accepted. Every line break is stored as a Windows line break (CR LF), so it shows as a new line in Dirigera.
 
 ---
 
