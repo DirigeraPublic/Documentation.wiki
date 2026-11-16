@@ -20,20 +20,14 @@ The status contains the order's identification, status, sender and receiver, loa
 ## Request
 
 ```
-GET {base-url}/OrderStatus/{orderref}
+GET {base-url}/OrderStatus/{ORDERID}
 ```
 
-For example `https://api.hnt.se/OrderStatus/86733`.
+For example `https://api.hnt.se/OrderStatus/FILTEST2-150656-P01`.
 
-### `{orderref}` is Dirigera's order number
+### `{ORDERID}` is your own order reference
 
-`{orderref}` is **Dirigera's order number** (`TRANSPORTERORDERID`), not the `ORDERID` you sent the order with. You can find it:
-
-- as `TRANSPORTERORDERID` in `GET /OrderMessage/{ORDERID}`
-- as `TRANSPORTERORDERID` in `GET /RengoringsJournal/{ORDERID}`
-- as `TRANSPORTERORDERID` in an earlier status message
-
-Sending your `ORDERID` here gives `400 Bad Request` (see [Responses](#responses)).
+`{ORDERID}` is the **`ORDERID` you created the order with** in `POST /Order`, the same reference that `GET /OrderMessage/{ORDERID}` and `GET /RengoringsJournal/{ORDERID}` use. It is not Dirigera's order number (`TRANSPORTERORDERID`); sending that here gives `404 Not Found` (see [Responses](#responses)).
 
 ### Headers
 
@@ -47,7 +41,7 @@ Sending your `ORDERID` here gives `400 Bad Request` (see [Responses](#responses)
 ```bash
 curl -H "X-API-KEY: xxx" \
      -H "Accept: application/json" \
-     https://api.hnt.se/OrderStatus/86733
+     https://api.hnt.se/OrderStatus/FILTEST2-150656-P01
 ```
 
 ---
@@ -57,9 +51,9 @@ curl -H "X-API-KEY: xxx" \
 | HTTP Status | Meaning | Body |
 |-------------|---------|------|
 | `200 OK` | The order's status | JSON, see [Message Structure](#message-structure) |
-| `400 Bad Request` | `{orderref}` is not a number, for example when an `ORDERID` is sent instead of Dirigera's order number | Plain text: `EDIORDERID is not a valid integer` |
+| `400 Bad Request` | `{ORDERID}` is empty | Plain text: `EDIORDERID is required` |
 | `401 Unauthorized` | Missing or invalid API key | Error text (a missing key gives a short HTML page) |
-| `404 Not Found` | No order with that order number | Plain text: `Unable to find order` |
+| `404 Not Found` | No order with that `ORDERID` | Plain text: `Unable to find order with EDIORDERID {ORDERID}` |
 | `500 Internal Server Error` | Unexpected error | Plain text |
 
 A successful response has `Content-Type: application/json; charset=utf-8`.
@@ -96,7 +90,7 @@ A successful response has `Content-Type: application/json; charset=utf-8`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `MessageId` | String | Unique id of the message: the order number and the time it was created, for example `88075-20261113143455795` |
+| `MessageId` | String | Unique id of the message: Dirigera's order number (`TRANSPORTERORDERID`) and the time it was created, for example `88075-20261113143455795` |
 | `MessageType` | String | Always `OrderStatus` |
 | `SourceSystem` | String | Always `Dirigera` |
 | `DestinationSystem` | String | Always `Client` |
@@ -109,8 +103,8 @@ A successful response has `Content-Type: application/json; charset=utf-8`.
 
 | Field | Type | Source (`ORDERS`) | Description |
 |-------|------|-------------------|-------------|
-| `ORDERID` | String | `EDIORDERID` | The `ORDERID` the order was sent with |
-| `TRANSPORTERORDERID` | String | `PK` | Dirigera's order number, the `{orderref}` of this request |
+| `ORDERID` | String | `EDIORDERID` | The `ORDERID` the order was sent with, the `{ORDERID}` of this request |
+| `TRANSPORTERORDERID` | String | `PK` | Dirigera's order number |
 | `CUSTOMERREF` | String | `BESTALLARORDERNR` | The customer's own order number (`CUSTOMERORDERID` when the order was sent) |
 | `TRIPID` | String | `SANDNINGS_NR` | External trip/journey reference |
 | `LITTERA` | String | `LITTERA` | Project or internal transport code |
@@ -272,7 +266,7 @@ The signature is an image file (normally PNG), delivered the same way files are 
 
 ## Example Response
 
-`GET /OrderStatus/88075` for a test order that has been created but not yet planned (status `NY`), with one goods row and one cleaning journal row.
+`GET /OrderStatus/FILTEST2-150656-P01` for a test order that has been created but not yet planned (status `NY`), with one goods row and one cleaning journal row.
 
 ```json
 {
