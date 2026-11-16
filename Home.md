@@ -18,11 +18,10 @@ This page shows where to find what. Start with **Before you start**, then use **
 
 | Page | Read it when you want to… |
 |------|---------------------------|
-| [[JSON ‐ Authentication and Sessions]] | Authenticate: with an API key, or by logging in with a user and getting a session token. |
+| [[JSON ‐ Authentication and Sessions]] | Send your API key with every request, and see the errors you get when it is missing or not valid. |
 | [[JSON ‐ Sending to Dirigera]] | Create or update orders, send files with an order or add them afterwards, and see the validation rules and complete example messages. |
 | [[JSON ‐ Order Status]] | Get the status of an order in JSON: status, times, weights, goods, and the cleaning journal with the driver's signature. |
 | [[XML ‐ Recieving status updates]] | Get the same status message in XML. |
-| [[JSON ‐ Error Log API]] | Read entries from Dirigera's error log, for support and troubleshooting. |
 
 ---
 
@@ -30,6 +29,7 @@ This page shows where to find what. Start with **Before you start**, then use **
 
 | I want to… | Endpoint | Described in |
 |------------|----------|--------------|
+| Authenticate my requests | The `X-API-KEY` header on every request | [[JSON ‐ Authentication and Sessions]] |
 | Send a new order | `POST /Order` with `MessageType` `OrderCreation` | [[JSON ‐ Sending to Dirigera]], *Order Object* |
 | Update an order | `POST /Order` again with the same `ORDERID` | [[JSON ‐ Sending to Dirigera]], *Updating an Order* |
 | Send files with an order | `FILES` in the order in `POST /Order` | [[JSON ‐ Sending to Dirigera]], *Files Object* |
@@ -37,8 +37,6 @@ This page shows where to find what. Start with **Before you start**, then use **
 | Get the status of an order in JSON | `GET /OrderStatus/{TRANSPORTERORDERID}` | [[JSON ‐ Order Status]] |
 | Get the status of an order in XML | `GET /OrderStatus/{TRANSPORTERORDERID}` with `Accept: application/xml` | [[XML ‐ Recieving status updates]] |
 | Get an order's cleaning journal | `CleaningJournal` in the status, or `GET /RengoringsJournal/{ORDERID}` | [[JSON ‐ Order Status]], *CleaningJournal* |
-| Log in and out with a user | `POST /Login/`, `POST /Logout/` | [[JSON ‐ Authentication and Sessions]] |
-| Read the error log | `GET /ErrorLog/?from={date}&to={date}` | [[JSON ‐ Error Log API]] |
 
 ---
 
