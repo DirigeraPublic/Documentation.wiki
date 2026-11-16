@@ -1,582 +1,597 @@
-# Dirigera Integration – Order API
+# XML - Sending Order Status to Dirigera
 
-This documentation describes the JSON message structure used to create and update transport orders sent to **HNT – Dirigera**.
-
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Authentication](#authentication)
-- [Message Types](#message-types)
-- [Message Header](#message-header)
-- [Order Object](#order-object)
-- [Additions Object](#additions-object)
-- [Goods Object](#goods-object)
-- [Files Object](#files-object)
-- [Adding Files to an Existing Order](#adding-files-to-an-existing-order)
-- [Validation & Business Rules](#validation--business-rules)
-- [Example JSON Payload](#example-json-payload)
-
----
+This documentation describes the XML format for receiving order status updates from the Dirigera API. For the same status in JSON, see **JSON ‐ Order Status**.
 
 ## Overview
 
-The Dirigera integration is based on **JSON messages** exchanged between external systems and **HNT – Dirigera**.
+The OrderStatus XML message returns transport order information including sender/receiver details, loading/unloading timestamps, weights, volumes, and status. By default, empty and zero-value fields are omitted. 
 
-Each message contains:
-- A message header (envelope metadata)
-- One or more order objects
-- Optional additions and goods objects
+## Requesting status for orders
 
-All dates and times must follow **ISO 8601** formatting.
-
----
-
-## Authentication
-
-All requests to the **Dirigera Order API** must be authenticated using an **API key**.
-
-Authentication is performed **per HTTP request** using a custom request header.  
-Requests without valid authentication will be rejected before any business logic is executed.
-
----
-
-### Authentication Method
-
-| Property | Value |
-|--------|-------|
-| Type | API Key |
-| Location | HTTP Header |
-| Header Name | `X-API-KEY` |
-| Transport Security | HTTPS (strongly recommended) |
-
----
-
-### Required HTTP Header
-
-Each request **must** include the following header:
-
-| Header | Required | Description |
-|------|----------|-------------|
-| `X-API-KEY` | Yes | API key issued by HNT – Dirigera |
-
-**Example**
+### Endpoint
 
 ```
-X-API-KEY: xxx
+GET https://api.dirigera.se/v1/orderstatus/{orderId}
+```
+
+### Authentication
+
+```
+Authorization: Bearer YOUR_API_KEY
+Content-Type: application/xml
+```
+
+### Full-structure mode (all fields)
+
+To receive every field including empty ones:
+
+```delphi
+var xmlStr := dirigeraApi.SerializeOrderStatus(statusResponse, sfXML, True);
+```
+
+Without the third argument (or `False`) only fields with values are included.
+
+---
+
+## XML Structure
+
+```
+<OrderStatus>
+  <Metadata>   …message envelope…  </Metadata>
+  <Orders>
+    <Order>
+      …identification…
+      <Sender>  …address block…  </Sender>
+      <Receiver>  …address block…  </Receiver>
+      …loading dates/times…
+      …unloading dates/times…
+      …weights and volumes…
+      …documents…
+      <Goods>
+        <GodsRow>  …per goods row…  </GodsRow>
+      </Goods>
+      <CleaningJournal>
+        <JournalRow>  …per cleaning journal row (only when the order has a journal)…  </JournalRow>
+      </CleaningJournal>
+    </Order>
+  </Orders>
+</OrderStatus>
 ```
 
 ---
 
-### Authentication Flow
+## Field Specifications
 
-1. The API checks the `X-API-KEY` header on every request.
-2. If the header is missing, the request is rejected.
-3. If the header is present, the API key is validated.
-4. On successful authentication, the request is processed.
-5. On failure, the request is terminated immediately.
+### Metadata Fields
 
-Authentication is enforced globally and applies to **all endpoints**.
+| Field | Type | Description |
+|-------|------|-------------|
+| `MessageId` | String | Unique message identifier |
+| `MessageType` | String | Always `OrderStatus` |
+| `SourceSystem` | String | Always `Dirigera` |
+| `DestinationSystem` | String | Always `Client` |
+| `Timestamp` | DateTime | ISO 8601 message creation time |
+| `Version` | String | API version (`1.0`) |
+| `Priority` | String | `Normal`, `High`, or `Low` |
+| `RetryCount` | Integer | Retry counter, normally `0` |
 
----
+### Order Identification Fields
 
-### Authentication Errors
+| Field | Type | Source (`ORDERS` column) | Description |
+|-------|------|--------------------------|-------------|
+| `ORDERID` | String | `EDIORDERID` | External/EDI order identifier |
+| `TRANSPORTERORDERID` | String | `PK` | Dirigera's internal order number — use as support reference |
+| `CUSTOMERREF` | String | `BESTALLARORDERNR` | Customer's own order number |
+| `TRIPID` | String | `TRPT_RESENR` | HNT trip/journey number |
+| `LITTERA` | String | `LITTERA` | Internal cost code / order category |
+| `EXTRESANR` | String | `SANDNINGS_NR` | External journey reference number |
 
-| HTTP Status | Meaning |
-|------------|---------|
-| `401 Unauthorized` | Missing or invalid API key |
-| `500 Internal Server Error` | Unexpected authentication error |
+### Status Fields
 
-Error responses are returned as **plain text**.
+| Field | Type | Source | Description |
+|-------|------|--------|-------------|
+| `ORDERSTATUS` | String | `ORDERSTATUS` | Current order status (e.g., `PLAN`, `UTF`) |
+| `ECONOMYSTATUS` | String | `EKONOMISTATUS` | Billing/economy status |
 
----
+### Delivery Information Fields
 
-### Error Examples
+| Field | Type | Source | Description |
+|-------|------|--------|-------------|
+| `DELIVERYCONDITIONS` | String | `LEVERANSVILLKOR` | Contract or delivery terms |
+| `LOADINFO` | String | `LASTINFO` | Loading instructions |
+| `UNLOADINFO` | String | `LOSSINFO` | Unloading instructions |
+| `REGNO` | String | `TRPT_REGNR` | Vehicle registration number |
 
-**Missing API key**
+### Sender Block (`<Sender>`)
 
+Populated from the `Avsändare` section of the order (`AVS*` columns).
+
+| Field | Source | Description |
+|-------|--------|-------------|
+| `NAMN` | `AVS` | Sender name |
+| `ADDRESS` | `AVSADRESS` | Street address |
+| `CITY` | `AVSORT` | City |
+| `POSTCODE` | `AVSPOSTNR` | Postal code |
+| `ZONE` | `AVSZON` | Transport zone |
+| `COUNTRY` | `AVSLAND` | Country |
+| `ROADDESC` | `AVSVAGBESKRIVNING` | Road/directions description |
+| `REFERENCE` | `AVSREFERENS` | Sender reference |
+| `CONTACT` | `AVSKONTAKT` | Contact person |
+| `PHONE` | `AVSTELEFON` | Phone number |
+| `CUSTOMERID` | `AVS_KUNDNR` | Sender customer ID |
+
+The `<Sender>` block is omitted when `NAMN` is empty (compact mode). In full-structure mode it always appears.
+
+### Receiver Block (`<Receiver>`)
+
+Populated from the `Mottagare` section of the order (`MOTT*` columns). Same field names as `<Sender>`, sourced from the corresponding `MOTT*` columns.
+
+| Field | Source |
+|-------|--------|
+| `NAMN` | `MOTT` |
+| `ADDRESS` | `MOTTADRESS` |
+| `CITY` | `MOTTORT` |
+| `POSTCODE` | `MOTTPOSTNR` |
+| `ZONE` | `MOTTZON` |
+| `COUNTRY` | `MOTTLAND` |
+| `ROADDESC` | `MOTTVAGBESKRIVNING` |
+| `REFERENCE` | `MOTTREFERENS` |
+| `CONTACT` | `MOTTKONTAKT` |
+| `PHONE` | `MOTTELEFON` |
+| `CUSTOMERID` | `MOTT_KUNDNR` |
+
+### Loading Fields
+
+| Field | Type | Source | Description |
+|-------|------|--------|-------------|
+| `LOADDATE` | Date | `LASTDAG` | Planned/booked loading date (`YYYY-MM-DD`) |
+| `LOADTERMINALTIME` | DateTime | `TRPT_LAST_TID` | Actual terminal loading timestamp (from driver) |
+| `LOADWAITTIME` | Float | `AVS_WAITTID` | Wait time at loading location (minutes) |
+| `LOADWAITINFO` | String | `LASTINFO` | Loading instructions |
+| `LOADSTARTED` | DateTime | `AVS_ANKDAG` + `AVS_ANKTID` | Actual datetime when loading started (`YYYY-MM-DDTHH:MM`) |
+| `LOADFINISHED` | DateTime | `AVS_ANKDAG` + `AVS_AVGTID` | Actual datetime when loading finished (`YYYY-MM-DDTHH:MM`) |
+
+### Unloading Fields
+
+| Field | Type | Source | Description |
+|-------|------|--------|-------------|
+| `UNLOADDATE` | Date | `LOSSDAG` | Planned/booked unloading date (`YYYY-MM-DD`) |
+| `UNLOADTERMINALTIME` | DateTime | `TRPT_UTF_TID` | Actual terminal unloading timestamp (from driver) |
+| `UNLOADWAITTIME` | Float | `MOTT_WAITTID` | Wait time at unloading location (minutes) |
+| `UNLOADWAITINFO` | String | `LOSSINFO` | Unloading instructions |
+| `UNLOADSTARTED` | DateTime | `MOTT_ANKDAG` + `MOTT_ANKTID` | Actual datetime when unloading started (`YYYY-MM-DDTHH:MM`) |
+| `UNLOADFINISHED` | DateTime | `MOTT_ANKDAG` + `MOTT_AVGTID` | Actual datetime when unloading finished (`YYYY-MM-DDTHH:MM`) |
+
+### Weight and Volume Fields
+
+| Field | Type | Source | Description |
+|-------|------|--------|-------------|
+| `TOTALWEIGHT` | Float | `VIKT` | Total order weight as registered (kg) |
+| `LOADEDWEIGHT` | Float | `LASTAD_VIKT` | Weight at point of loading (kg) |
+| `DELIVEREDWEIGHT` | Float | `LOSSAD_VIKT` | Weight at point of delivery (kg) |
+| `RETURNWEIGHT` | Float | `RETUR_VIKT` | Return weight — goods not delivered (kg) |
+| `ORDEREDWEIGHT` | Float | `BESTALLD_VIKT` | Originally booked/ordered weight (kg) |
+| `FLM` | Float | `FLM` | Loading meters (flakmeter) |
+| `PPL` | Integer | `PPL` | Pallet places |
+| `M3` | Float | `M3` | Volume in cubic meters |
+| `KM` | Float | `KM` | Distance in kilometers |
+
+### Document Fields
+
+| Field | Type | Source | Description |
+|-------|------|--------|-------------|
+| `WEIGHTBILLNO` | String | `FRAKTSEDELNR` | Freight document number (Fraktsedelnr) |
+
+### Goods Fields (`<Goods>` array)
+
+One `<GodsRow>` per goods row linked to the order (`GODS.FK_ORDERNR`).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `VIKT` | Float | Weight (kg) |
+| `ANTAL` | Float | Quantity |
+| `SORT` | String | Goods type |
+| `ANTAL2` | Float | Secondary quantity |
+| `SORT2` | String | Secondary goods type |
+| `L` | Float | Length (m) |
+| `B` | Float | Width (m) |
+| `H` | Float | Height (m) |
+| `KOLLI` | Integer | Number of packages |
+| `KOLLISLAG` | String | Package type |
+| `MTRL` | String | Material description |
+| `MTRLPLATS` | String | Material pickup location |
+| `MARKNING` | String | Goods marking / label |
+| `INFO` | String | Additional goods information |
+| `GODSID` | String | Goods identifier |
+| `VAGSEDEL` | String | Waybill number (Vågsedelsnummer) |
+| `VARUSLAG` | String | Goods category |
+| `STAPELBAR` | Boolean | Goods can be stacked |
+| `FLM` | Float | Loading meters |
+| `PPL` | Float | Pallet places |
+| `M3` | Float | Volume (m³) |
+| `TEMP_FROM` | Integer | Minimum temperature requirement (°C) |
+| `TEMP_TO` | Integer | Maximum temperature requirement (°C) |
+| `BOKAD_VIKT` | Float | Booked weight (kg) |
+| `LASTAD_VIKT` | Float | Actual loaded weight (kg) |
+| `LOSSAD_VIKT` | Float | Actual delivered weight (kg) |
+| `RETUR_VIKT` | Float | Return weight (kg) |
+| `ADR` | Boolean | Dangerous goods indicator |
+| `ADRKlass` | String | ADR hazard class (only when `ADR = true`) |
+| `UN` | String | UN number (only when `ADR = true`) |
+| `EWC` | String | European Waste Code (only when `ADR = true`) |
+| `ADRVIKT` | Float | ADR goods weight (only when `ADR = true`) |
+| `TAGGID` | String | Container tag ID |
+| `BEHNR` | String | Container number |
+| `UPPDRAGSTYP` | String | Assignment type |
+
+### Cleaning Journal Fields (`<CleaningJournal>` array)
+
+The vehicle cleaning journal (rengöringsjournal) for the order: one `<JournalRow>` per row in `FORDON_RENGORINGSJOURNAL` linked to the order, oldest transport first. It is part of the same status message whether you request the status (`GET /OrderStatus/{orderref}`) or Dirigera sends it to you.
+
+The block is only present when the order has a cleaning journal. In XML the whole `<CleaningJournal>` element is left out when there is none; in JSON the order has `"CleaningJournal": []`.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `ID` | Integer | Id of the journal row |
+| `REGNO` | String | The vehicle's registration number |
+| `TRANSPORTDATE` | Date | Date of the transport (`YYYY-MM-DD`) |
+| `INSPECTION` | Boolean | The vehicle was inspected |
+| `TRIPNO` | String | Trip number |
+| `TRANSPORTERORDERID` | String | Dirigera's order number (same as the order's `TRANSPORTERORDERID`) |
+| `LOADLOCATION` | String | Loading place |
+| `LOADEDGOODS` | String | Goods loaded on this transport |
+| `PREVIOUSLOADEDGOODS` | String | Goods loaded on the previous transport |
+| `CLEANINGTYPE` | String | Type of cleaning done before loading |
+| `CLEANINGBALL` | String | Cleaning with a cleaning ball (kula) |
+| `UNLOADLOCATION` | String | Unloading place |
+| `DRIVERSIGNATURE` | Block | The driver's signature as an image: `<FILENAME>` and `<CONTENT>` (the image file as standard base64). Left out when the row has no signature. |
+| `DEVIATIONREPORTED` | Boolean | A deviation was reported |
+| `DEVIATIONINFO` | String | Description of the deviation |
+
+As everywhere in the message, compact mode leaves out empty strings, zeros and `false` (for example `DEVIATIONREPORTED` when no deviation was reported). Full-structure mode includes every field; a row without a signature then has `<DRIVERSIGNATURE/>`.
+
+**What it looks like in XML** (compact; the first row has no deviation, the second one has; the base64 is shortened here):
+
+```xml
+      <CleaningJournal>
+        <JournalRow>
+          <ID>1</ID>
+          <REGNO>ABC123</REGNO>
+          <TRANSPORTDATE>2026-12-01</TRANSPORTDATE>
+          <INSPECTION>true</INSPECTION>
+          <TRIPNO>R-1001</TRIPNO>
+          <TRANSPORTERORDERID>86733</TRANSPORTERORDERID>
+          <LOADLOCATION>Slöinge</LOADLOCATION>
+          <LOADEDGOODS>Havrekärna</LOADEDGOODS>
+          <PREVIOUSLOADEDGOODS>Vete</PREVIOUSLOADEDGOODS>
+          <CLEANINGTYPE>Vattentvätt</CLEANINGTYPE>
+          <CLEANINGBALL>Ja</CLEANINGBALL>
+          <UNLOADLOCATION>Landskrona</UNLOADLOCATION>
+          <DRIVERSIGNATURE>
+            <FILENAME>SIGN_1_20261201-071530.png</FILENAME>
+            <CONTENT>iVBORw0KGgoAAAANSUhEUgAA...</CONTENT>
+          </DRIVERSIGNATURE>
+        </JournalRow>
+        <JournalRow>
+          <ID>2</ID>
+          <REGNO>DEF456</REGNO>
+          <TRANSPORTDATE>2026-12-02</TRANSPORTDATE>
+          <TRIPNO>R-1002</TRIPNO>
+          <TRANSPORTERORDERID>86733</TRANSPORTERORDERID>
+          <LOADLOCATION>Göteborg</LOADLOCATION>
+          <LOADEDGOODS>Havrekärna</LOADEDGOODS>
+          <PREVIOUSLOADEDGOODS>Råg</PREVIOUSLOADEDGOODS>
+          <CLEANINGTYPE>Sopning</CLEANINGTYPE>
+          <CLEANINGBALL>Nej</CLEANINGBALL>
+          <UNLOADLOCATION>Borås</UNLOADLOCATION>
+          <DRIVERSIGNATURE>
+            <FILENAME>SIGN_2_20261202-064512.png</FILENAME>
+            <CONTENT>iVBORw0KGgoAAAANSUhEUgAA...</CONTENT>
+          </DRIVERSIGNATURE>
+          <DEVIATIONREPORTED>true</DEVIATIONREPORTED>
+          <DEVIATIONINFO>Rester av tidigare last, omtvätt utförd</DEVIATIONINFO>
+        </JournalRow>
+      </CleaningJournal>
 ```
-HTTP/1.1 401 Unauthorized
-Authentication failed: No api key found
-```
 
-**Invalid API key**
-
-```
-HTTP/1.1 401 Unauthorized
-Authentication failed: Invalid API key
-```
----
-
-### Example Request (cURL)
-
-```bash
-curl -X POST https://api.example.com/ \
-  -H "Content-Type: application/json" \
-  -H "X-API-KEY: xxx" \
-  -d @order.json
-```
-
-
----
-
-## Message Types
-
-### Supported Message Types
-
-| MessageType | Description |
-|------------|------------|
-| OrderCreation | Used to create a new order |
-| OrderUpdate | Used to update an existing order |
-
-Different message types may have different required fields.  
-This documentation specifies the required fields for **OrderCreation**.
-
----
-
-## Message Header
-
-The message header contains metadata used for routing, validation, and processing.
-
-| Field | Type | Required | Description | Example / Notes |
-|------|------|----------|-------------|-----------------|
-| MessageID | String (UUID) | Yes | Unique identifier for the message | uuid-1234-5678-9012 |
-| MessageType | String | Yes | Type of business message | OrderCreation |
-| SourceSystem | String | Yes | System sending the message | Your System |
-| DestinationSystem | String | Yes | Target system receiving the message | HNT - Dirigera |
-| Timestamp | DateTime (ISO 8601) | Yes | Time when message was created | 2025-10-06T11:06:22 |
-| Version | String | Yes | Message schema version | 1.0 |
-| Priority | String | No | Processing priority | Normal, High |
-| RetryCount | Integer | No | Number of retry attempts | 0 |
-
----
-
-## Order Object
-
-The `ORDER` array contains one or more order objects.
-
-| Field | Type | Required | Description | Example / Notes |
-|------|------|----------|-------------|-----------------|
-| ORDERID | String | Yes | Unique order identifier | Your order number, used for updates |
-| LOADDATE | Date | Yes | Earliest loading date | 2026-01-23 |
-| LOADDATETO | Date | No | Latest loading date | 2026-01-24 |
-| LOADTIME | Time | No | Earliest loading time | 10:00 |
-| LOADTIMETO | Time | No | Latest loading time | 12:00 |
-| UNLOADDATE | Date | Yes | Earliest unloading date | 2026-01-23 |
-| UNLOADDATETO | Date | No | Latest unloading date | 2026-01-30 |
-| UNLOADTIME | Time | No | Earliest unloading time | 10:00 |
-| UNLOADTIMETO | Time | No | Latest unloading time | 12:00 |
-| AVAILABILITYDATE | Date | No | Date when goods are available | 2026-01-23 |
-| CUSTOMERID | String | Yes | Customer identifier | 601050 |
-| CUSTOMERNAME | String | No | Customer name | NAME |
-| CUSTOMERPHONE | String | No | Customer phone number | +4678 89 89 89 |
-| CUSTOMEREMAIL | String | No | Customer email address | email@email.com |
-| CUSTOMERORDERID | String | No | Customer’s own order reference | 123456789 |
-| CONTACT | String | No | Contact person name | Firstname Lastname |
-| CONTACTEMAIL | String | No | Contact person email | first@lastname.com |
-| CONTACTTELEFONNR | String | No | Contact person phone number | +5613 13 13 13 |
-| SYSTTEMPARTNER | String | No | System or partner reference | Your system |
-| SENDER | String | Yes | Sender name | Sender Name
-| SENDERADRESS | String | Yes | Sender street address | Road 123
-| SENDERCITY | String | Yes | Sender city | A City
-| SENDERPOSTCODE | String | Yes | Sender postal code | 99999
-| SENDERCOUNTRY | String | Yes | Sender country | Sverige
-| SENDERZONE | String | No | Sender zone or area | Zone 1
-| SENDERROADDESCRIPTION | String | No | Road or access description | Turn right at the lights
-| SENDERREFERENCE | String | No | Sender reference | 3145 321
-| SENDERCONTACT | String | No | Sender contact person | Maria
-| SENDERPHONENO | String | No | Sender phone number | +46 78 34 34 34
-| SENDERNOTIFICATIONMODE | String | No | If sender should be notified | "Phone", "Email"
-| SENDERCUSTOMERID| String | No | Identification for senders customer | 54321
-| RECEIVER | String | Yes | Receiver name | Receiver Name
-| RECEIVERADRESS | String | Yes | Receiver street address | Road 321
-| RECEIVERCITY | String | Yes | Receiver city | Another City
-| RECEIVERPOSTCODE | String | Yes | Receiver postal code | 98323
-| RECEIVERCOUNTRY | String | Yes | Receiver country | Danmark
-| RECEIVERZONE | String | No | Receiver zone or area | Zone 3
-| RECEIVERROADDESCRIPTION | String | No | Road or access description | Use the left entrance
-| RECEIVERREFERENCE | String | No | Receiver reference | 31234123
-| RECEIVERCONTACT | String | No | Receiver contact person | Erik
-| RECEIVERPHONENO | String | No | Receiver phone number | +46 703 321 32
-| RECEIVERNOTIFICATIONMODE | String | No | If receiver should be notified | "Phone", "Email"
-| RECEIVERCUSTOMERID| String | No | Identification for receiver customer | 12345
-| ORDERSTATUS | String | No | Order lifecycle status | Ny |
-| ECONOMYSTATUS | String | No | Financial or invoicing status | Status of billing |
-| LITTERA | String | No | Project or internal transport code | STEHER02 |
-| WAYBILLNO | String | No | Waybill or transport document number | 123 456 789 1 |
-| OPERATION | String | No | Type of transport operation | Jordbruk Tank |
-| LINE | String | No | Transport line or route name | Red line |
-| DELIVERYTYPE | String | Read only | Delivery category | Direct |
-| DELIVERYCONDITIONS | String | No | Contract or delivery terms | 100054-100R |
-| LOADINFO | String | No | Loading instructions | Road codes, access info |
-| UNLOADINFO | String | No | Unloading instructions | Road codes, access info |
-| TRANSPORTTYPE | String | No | Business transport category | Jordbruk |
-| RESOURCETYPE | String | No | Required transport resource | Tankbil |
-| VEHICLETYPE | String | No | Vehicle configuration | Bil+Släp or Bil |
-| CURRENCY | String | No | Currency code | SEK, EUR, DKK (SEK default) |
-| WEIGHT | Integer | No | Total weight of shipment (kg) | Calculated if not given |
-| ADR | Boolean | No | Indicates dangerous goods | true / false |
-| KM | Integer | No | Distance in kilometers | 446 |
-| ORDEREDWEIGHT | Number | No | Ordered weight (kg) | 40000 |
-| LOADEDWEIGHT | Number | No | Loaded weight (kg) | 39850 |
-| DELIVEREDWEIGHT | Number | No | Unloaded/delivered weight (kg) | 39850 |
-| RETURNWEIGHT | Number | No | Returned weight (kg) | 0 |
-| LOADARRIVALDATE | Date | No | Date of arrival at loading | 2026-01-23 |
-| LOADARRIVALTIME | Time | No | Time of arrival at loading | 07:45 |
-| LOADDEPARTURETIME | Time | No | Time of departure from loading | 08:30 |
-| LOADWAITTIME | Integer | No | Waiting time at loading (minutes) | 15 |
-| UNLOADARRIVALDATE | Date | No | Date of arrival at unloading | 2026-01-23 |
-| UNLOADARRIVALTIME | Time | No | Time of arrival at unloading | 13:10 |
-| UNLOADDEPARTURETIME | Time | No | Time of departure from unloading | 13:40 |
-| UNLOADWAITTIME | Integer | No | Waiting time at unloading (minutes) | 0 |
-
----
-
-## Updating an Order
-
-Send the order again with the same `ORDERID`. If an order with that `ORDERID` already exists in Dirigera, the message updates it instead of creating a new order.
-
-What can be updated depends on the order's current status in Dirigera:
-
-| Order status in Dirigera | What is updated |
-|---|---|
-| Ny, Läst, Ändr | All fields, including the goods rows. The order status is set to **Ändr**. |
-| Plan, Acc, Sänt, Mott, Last, Lastar, Lossar, Loss | Only `ORDEREDWEIGHT`, `LOADEDWEIGHT`, `DELIVEREDWEIGHT`, `RETURNWEIGHT`, `LOADARRIVALDATE`, `LOADARRIVALTIME`, `LOADDEPARTURETIME`, `LOADWAITTIME`, `UNLOADARRIVALDATE`, `UNLOADARRIVALTIME`, `UNLOADDEPARTURETIME`, `UNLOADWAITTIME` |
-| Any other status | Nothing |
-
-- Fields that are empty, `0` or `false` in the message are treated as not sent and keep their current value in Dirigera. An update cannot clear a field.
-- `ORDERSTATUS` in the message is ignored for updates.
-- If `GOODS` is sent and differs from the order's goods rows, the goods rows are replaced (only when all fields may be updated).
-- Every changed field is written to the order history with its old and new value. Changes that are not allowed are not saved, but are written to the order history so they can be followed up.
-- The response is the same as for a new order, also when some or all changes were not allowed.
-- Files in `FILES` are added to the order on every update, whatever its status. A file the order already has (same file name and content) is not added again. Files are never removed or replaced by an update. See [Files Object](#files-object).
-
----
-
-## Additions Object
-
-The `Additions` array defines special delivery or transport requirements.
-
-| Field | Type | Required | Description | Example |
-|------|------|----------|-------------|---------|
-| DELIVERYTODOOR | Boolean | No | Delivery directly to door | true |
-| HOMEDELIVERY | Boolean | No | Home delivery required | true |
-| REARLIFT | Boolean | No | Rear lift required | true |
-| CRANEUNLOAD | Boolean | No | Crane required for unloading | true |
-| TRUCKLOSSA | Boolean | No | Truck unloads itself | true |
-| HEATED | Integer | No | Required minimum temperature (°C) | 10 |
-| COLD | Integer | No | Required maximum cold temperature (°C) | -3 |
-
----
-
-## Goods Object
-
-The `GOODS` array describes the transported goods.
-
-Though no specific field is required for at the creation. 
-One or more of these fields needs to be filled: WEIGHT, AMOUNT and TYPE, KOLLI and KOLLITYPE
-
-| Field | Type | Required | Description | Example / Notes |
-|------|------|----------|-------------|-----------------|
-| WEIGHT | Integer | No | Weight of goods item (kg) | 40000 |
-| AMOUNT | Integer | No | Quantity of items | 0 |
-| TYPE | String | No | Goods type | Pallet |
-| LENGTH | Number | No | Length in meters | 1 |
-| WIDTH | Number | No | Width in meters | 2.54 |
-| HEIGHT | Number | No | Height in meters | 1 |
-| KOLLI | Integer | No | Number of packages | 0 |
-| KOLLITYPE | String | No | Package type | Pallet, bulk |
-| MATERIAL | String | No | Material description | Type of material |
-| MATERIALLOCATION | String | No | Material pickup location | Ängelholm |
-| MARKING | String | No | Goods marking or label | Label |
-| INFO | String | No | Additional goods info | Fragile |
-| GODSID | String | No | Goods identifier | Barcode or ID |
-| WEIGHSLIPNO | String | No | Weighing slip number | 123 456 |
-| STACKABLE | Boolean | No | Goods can be stacked | false |
-| FLM | Number | No | Loading meters | 13.3 |
-| PPL | Integer | No | Pallet places | 8 |
-| M3 | Number | No | Volume in cubic meters | 3 |
-| ADR | Boolean | No | Dangerous goods indicator | false |
-| EWC | String | No | European Waste Code | 01 01 01 |
-| UN | String | No | UN number | UN 0004 |
-| ADRClass | String | No | ADR hazard class | 1 |
-| ADRWEIGHT | Integer | No | Weight of ADR goods (kg) | 14 |
-| TYPEOFGOODS | String | No | Type of goods | Terrakomp Lutande |
-| CONTAINERTYPE | String | No | Type of container| Silo or Skip, ect |
-| TAGGID | String | No | ID for container | Currents containers ID tag |
-| CONTAINERNBR | String | No | Name or number for container | Silo: 1 |
-
----
-
-## Files Object
-
-The optional `FILES` array attaches one or more files to the order, for example a waybill or a photo. It can be sent when the order is created and in later updates.
-
-| Field | Type | Required | Description | Example / Notes |
-|------|------|----------|-------------|-----------------|
-| FILENAME | String | Yes | File name including extension, at most 255 characters | waybill_4011000570.pdf |
-| TYPE | String | No | Kind of file: `Fraktsedel` (waybill), `Underskrift` (signature), `Foto` (photo), `Dokument` (document) or `Annat` (other) | Fraktsedel (default `Dokument`) |
-| CONTENT | String | Yes | The file content encoded as base64, see [Encoding the File Content](#encoding-the-file-content) | JVBERi0xLjcK... |
-
-- The files are checked before the order is saved. If a file has no `FILENAME`, an unknown `TYPE`, or `CONTENT` that is not base64, the whole message is rejected with `400 Bad Request` naming the file, and nothing is saved.
-- Only the file name is kept; a path in `FILENAME` is removed.
-- A file the order already has (same file name and content) is not added again, so the same message can safely be sent twice.
-- Every file added is written to the order history. A `Fraktsedel` or `Dokument` marks the order as having a document.
-- Files are sent inside the JSON message, so very large files make a large request. Keep the total message size reasonable.
+**What it looks like in JSON** (every field is always present; `DRIVERSIGNATURE` is `null` when the row has no signature):
 
 ```json
-"FILES": [
+"CleaningJournal": [
   {
-    "FILENAME": "waybill_4011000570.pdf",
-    "TYPE": "Fraktsedel",
-    "CONTENT": "JVBERi0xLjcKJeLjz9MK..."
+    "ID": 1,
+    "REGNO": "ABC123",
+    "TRANSPORTDATE": "2026-12-01",
+    "INSPECTION": true,
+    "TRIPNO": "R-1001",
+    "TRANSPORTERORDERID": "86733",
+    "LOADLOCATION": "Slöinge",
+    "LOADEDGOODS": "Havrekärna",
+    "PREVIOUSLOADEDGOODS": "Vete",
+    "CLEANINGTYPE": "Vattentvätt",
+    "CLEANINGBALL": "Ja",
+    "UNLOADLOCATION": "Landskrona",
+    "DRIVERSIGNATURE": {
+      "FILENAME": "SIGN_1_20261201-071530.png",
+      "CONTENT": "iVBORw0KGgoAAAANSUhEUgAA..."
+    },
+    "DEVIATIONREPORTED": false,
+    "DEVIATIONINFO": ""
   }
 ]
 ```
 
-### Encoding the File Content
+---
 
-`CONTENT` is the file's raw bytes encoded as standard base64. This applies wherever files are sent: in `FILES` when an order is created or updated, and in [Adding Files to an Existing Order](#adding-files-to-an-existing-order).
+## Response Examples
 
-- Encode the file exactly as it is (PDF, JPG, PNG, ...). Do not convert it to text first.
-- Use the standard base64 alphabet: `A–Z`, `a–z`, `0–9`, `+` and `/`, with `=` padding at the end.
-- Line breaks and spaces inside the base64 are allowed (for example lines of 76 characters); they are removed before decoding.
-- Not accepted: URL-safe base64 (using `-` and `_`), and a data URI prefix such as `data:application/pdf;base64,`. Send only the base64 text.
-- The file must not be empty.
-- The JSON message itself is sent as UTF-8 (`Content-Type: application/json; charset=utf-8`). `FILENAME` and `TYPE` are ordinary JSON strings.
+Bulk goods transport from Vallberga to Tomelilla, completed and invoiced.
 
-A file that does not follow these rules rejects the whole message with `400 Bad Request` naming the file, and nothing is saved.
+### XML Response (compact — empty fields omitted)
 
-Creating the base64 text from a file:
+```
+GET /OrderStatus/422808696063
+Accept: application/xml
+X-API-KEY: <token>
+```
 
-| Environment | Command |
-|---|---|
-| PowerShell | `[Convert]::ToBase64String([IO.File]::ReadAllBytes("waybill.pdf"))` |
-| Linux | `base64 waybill.pdf` (line breaks in the output are fine) |
-| macOS | `base64 -i waybill.pdf` |
-| C# | `Convert.ToBase64String(File.ReadAllBytes("waybill.pdf"))` |
-| Delphi | `TNetEncoding.Base64.EncodeBytesToString(TFile.ReadAllBytes('waybill.pdf'))` |
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<OrderStatus xmlns="http://schemas.dirigera.se/order/v1">
+
+  <Metadata>
+    <MessageId>422808696063-20260421114004</MessageId>
+    <MessageType>OrderStatus</MessageType>
+    <SourceSystem>Dirigera</SourceSystem>
+    <DestinationSystem>Client</DestinationSystem>
+    <Timestamp>2026-04-21T11:40:04</Timestamp>
+    <Version>1.0</Version>
+    <Priority>Normal</Priority>
+    <RetryCount>0</RetryCount>
+  </Metadata>
+
+  <Orders>
+    <Order>
+
+      <!-- Identification -->
+      <ORDERID>422808696063</ORDERID>
+      <TRANSPORTERORDERID>51026</TRANSPORTERORDERID>
+      <CUSTOMERREF>8696063</CUSTOMERREF>
+      <TRIPID>42280</TRIPID>
+      <LITTERA>Utleverans - KO Bulk</LITTERA>
+      <EXTRESANR>42280</EXTRESANR>
+
+      <!-- Status -->
+      <ORDERSTATUS>PLAN</ORDERSTATUS>
+      <ECONOMYSTATUS>UTF</ECONOMYSTATUS>
+
+      <!-- Delivery information -->
+      <REGNO>MDB01E</REGNO>
+
+      <!-- Sender (Avsändare) -->
+      <Sender>
+        <NAMN>Vallberga Lantmän</NAMN>
+        <ADDRESS>Lantmannaplan 5</ADDRESS>
+        <CITY>Vallberga</CITY>
+        <POSTCODE>312 50</POSTCODE>
+      </Sender>
+
+      <!-- Receiver (Mottagare) -->
+      <Receiver>
+        <NAMN>AM SVINPRODUKTION AB</NAMN>
+        <ADDRESS>EVERÖD 8</ADDRESS>
+        <CITY>TOMELILLA</CITY>
+        <POSTCODE>27393</POSTCODE>
+        <PHONE>070 3231161, 070 3231161</PHONE>
+      </Receiver>
+
+      <!-- Loading -->
+      <LOADDATE>2026-04-20</LOADDATE>
+      <LOADTERMINALTIME>2026-04-20T07:15</LOADTERMINALTIME>
+      <LOADSTARTED>2026-04-20T07:15</LOADSTARTED>
+      <LOADFINISHED>2026-04-20T08:30</LOADFINISHED>
+
+      <!-- Unloading -->
+      <UNLOADDATE>2026-04-20</UNLOADDATE>
+      <UNLOADTERMINALTIME>2026-04-20T11:55</UNLOADTERMINALTIME>
+      <UNLOADSTARTED>2026-04-20T11:55</UNLOADSTARTED>
+      <UNLOADFINISHED>2026-04-20T12:40</UNLOADFINISHED>
+
+      <!-- Weight -->
+      <TOTALWEIGHT>40030</TOTALWEIGHT>
+      <LOADEDWEIGHT>40030</LOADEDWEIGHT>
+      <DELIVEREDWEIGHT>40030</DELIVEREDWEIGHT>
+      <ORDEREDWEIGHT>40000</ORDEREDWEIGHT>
+      <KM>169</KM>
+
+      <!-- Goods rows -->
+      <Goods>
+        <GodsRow>
+          <VIKT>40030</VIKT>
+          <MTRL>SLAKTFOR AM FAS 2 MJÖL BK</MTRL>
+          <MARKNING>286671</MARKNING>
+          <VARUSLAG>SLAKTFOR AM FAS 2 MJÖL BK</VARUSLAG>
+          <BOKAD_VIKT>40000</BOKAD_VIKT>
+          <LASTAD_VIKT>40030</LASTAD_VIKT>
+          <LOSSAD_VIKT>40030</LOSSAD_VIKT>
+        </GodsRow>
+      </Goods>
+
+    </Order>
+  </Orders>
+
+</OrderStatus>
+```
+
+### XML Response (full-structure — all fields present)
+
+Call with `SerializeOrderStatus(statusResponse, sfXML, True)`. Every field appears even if empty or zero, using self-closing tags for empty strings and `0` for numeric fields.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<OrderStatus xmlns="http://schemas.dirigera.se/order/v1">
+
+  <Metadata>
+    <MessageId>422808696063-20260421114004</MessageId>
+    <MessageType>OrderStatus</MessageType>
+    <SourceSystem>Dirigera</SourceSystem>
+    <DestinationSystem>Client</DestinationSystem>
+    <Timestamp>2026-04-21T11:40:04</Timestamp>
+    <Version>1.0</Version>
+    <Priority>Normal</Priority>
+    <RetryCount>0</RetryCount>
+  </Metadata>
+
+  <Orders>
+    <Order>
+
+      <ORDERID>422808696063</ORDERID>
+      <TRANSPORTERORDERID>51026</TRANSPORTERORDERID>
+      <CUSTOMERREF>8696063</CUSTOMERREF>
+      <TRIPID>42280</TRIPID>
+      <LITTERA>Utleverans - KO Bulk</LITTERA>
+      <EXTRESANR>42280</EXTRESANR>
+
+      <ORDERSTATUS>PLAN</ORDERSTATUS>
+      <ECONOMYSTATUS>UTF</ECONOMYSTATUS>
+
+      <DELIVERYCONDITIONS/>
+      <LOADINFO/>
+      <UNLOADINFO/>
+      <REGNO>MDB01E</REGNO>
+
+      <Sender>
+        <NAMN>Vallberga Lantmän</NAMN>
+        <ADDRESS>Lantmannaplan 5</ADDRESS>
+        <CITY>Vallberga</CITY>
+        <POSTCODE>312 50</POSTCODE>
+        <ZONE/>
+        <COUNTRY/>
+        <ROADDESC/>
+        <REFERENCE/>
+        <CONTACT/>
+        <PHONE/>
+        <CUSTOMERID/>
+      </Sender>
+
+      <Receiver>
+        <NAMN>AM SVINPRODUKTION AB</NAMN>
+        <ADDRESS>EVERÖD 8</ADDRESS>
+        <CITY>TOMELILLA</CITY>
+        <POSTCODE>27393</POSTCODE>
+        <ZONE/>
+        <COUNTRY/>
+        <ROADDESC/>
+        <REFERENCE/>
+        <CONTACT/>
+        <PHONE>070 3231161, 070 3231161</PHONE>
+        <CUSTOMERID/>
+      </Receiver>
+
+      <LOADDATE>2026-04-20</LOADDATE>
+      <LOADTERMINALTIME>2026-04-20T07:15</LOADTERMINALTIME>
+      <LOADWAITTIME>0</LOADWAITTIME>
+      <LOADWAITINFO/>
+      <LOADSTARTED>2026-04-20T07:15</LOADSTARTED>
+      <LOADFINISHED>2026-04-20T08:30</LOADFINISHED>
+
+      <UNLOADDATE>2026-04-20</UNLOADDATE>
+      <UNLOADTERMINALTIME>2026-04-20T11:55</UNLOADTERMINALTIME>
+      <UNLOADWAITTIME>0</UNLOADWAITTIME>
+      <UNLOADWAITINFO/>
+      <UNLOADSTARTED>2026-04-20T11:55</UNLOADSTARTED>
+      <UNLOADFINISHED>2026-04-20T12:40</UNLOADFINISHED>
+
+      <TOTALWEIGHT>40030</TOTALWEIGHT>
+      <LOADEDWEIGHT>40030</LOADEDWEIGHT>
+      <DELIVEREDWEIGHT>40030</DELIVEREDWEIGHT>
+      <RETURNWEIGHT>0</RETURNWEIGHT>
+      <ORDEREDWEIGHT>40000</ORDEREDWEIGHT>
+      <FLM>0</FLM>
+      <PPL>0</PPL>
+      <M3>0</M3>
+      <KM>169</KM>
+
+      <WEIGHTBILLNO/>
+
+      <Goods>
+        <GodsRow>
+          <VIKT>40030</VIKT>
+          <ANTAL>0</ANTAL>
+          <SORT/>
+          <ANTAL2>0</ANTAL2>
+          <SORT2/>
+          <L>0</L>
+          <B>0</B>
+          <H>0</H>
+          <KOLLI>0</KOLLI>
+          <KOLLISLAG/>
+          <MTRL>SLAKTFOR AM FAS 2 MJÖL BK</MTRL>
+          <MTRLPLATS/>
+          <MARKNING>286671</MARKNING>
+          <INFO/>
+          <GODSID/>
+          <VAGSEDEL/>
+          <VARUSLAG>SLAKTFOR AM FAS 2 MJÖL BK</VARUSLAG>
+          <FLM>0</FLM>
+          <PPL>0</PPL>
+          <M3>0</M3>
+          <BOKAD_VIKT>40000</BOKAD_VIKT>
+          <LASTAD_VIKT>40030</LASTAD_VIKT>
+          <LOSSAD_VIKT>40030</LOSSAD_VIKT>
+          <RETUR_VIKT>0</RETUR_VIKT>
+          <STAPELBAR>false</STAPELBAR>
+          <TEMP_FROM>0</TEMP_FROM>
+          <TEMP_TO>0</TEMP_TO>
+          <ADR>false</ADR>
+          <ADRKlass/>
+          <UN/>
+          <EWC/>
+          <ADRVIKT>0</ADRVIKT>
+          <TAGGID/>
+          <BEHNR/>
+          <UPPDRAGSTYP/>
+        </GodsRow>
+      </Goods>
+
+    </Order>
+  </Orders>
+
+</OrderStatus>
+```
 
 ---
 
-## Adding Files to an Existing Order
+## Notes
 
-To add files to an order that is already in Dirigera, without sending the whole order again, POST only the files to `/OrderFiles/{ORDERID}`, where `{ORDERID}` is the `ORDERID` the order was sent with.
-
-```
-POST /OrderFiles/4011000570
-X-API-KEY: xxx
-Content-Type: application/json; charset=utf-8
-```
-
-```json
-{
-  "FILES": [
-    {
-      "FILENAME": "pod_4011000570.pdf",
-      "TYPE": "Underskrift",
-      "CONTENT": "JVBERi0xLjcKJeLjz9MK..."
-    }
-  ]
-}
-```
-
-- The file objects are the same as in [Files Object](#files-object), with the same rules: a bad file rejects the whole request with `400 Bad Request` and nothing is saved.
-- Files are added whatever the order's status. A file the order already has (same file name and content) is skipped, so the request can safely be sent again.
-- `404 Not Found` means there is no order with that `ORDERID`.
-
-**Response 200**
-
-```json
-{
-  "success": true,
-  "ORDERID": "4011000570",
-  "FILES": [
-    { "FILENAME": "pod_4011000570.pdf", "TYPE": "Underskrift", "SIZE": 48211, "STATUS": "saved" }
-  ]
-}
-```
-
-`STATUS` is `saved`, or `skipped` together with an `INFO` text when the order already has the file.
+- `TRANSPORTERORDERID` is Dirigera's internal `ORDERS.PK` — useful as a support reference.
+- `ORDERID` is the EDI identifier (`ORDERS.EDIORDERID`) that external systems use to reference the order.
+- `WEIGHTBILLNO` (in the documents block) carries `ORDERS.FRAKTSEDELNR` — the freight document number.
+- `LOADSTARTED` / `LOADFINISHED` are combined from `AVS_ANKDAG` (date) and `AVS_ANKTID` / `AVS_AVGTID` (time). Format: `YYYY-MM-DDTHH:MM`. If only the date is recorded, the time part is omitted.
+- `UNLOADSTARTED` / `UNLOADFINISHED` follow the same pattern using `MOTT_ANKDAG` + `MOTT_ANKTID` / `MOTT_AVGTID`.
+- `LASTTID` / `LASTTIDTOM` are the planned loading time window from the order booking. `LOSSTID` / `LOSSTIDTOM` are the same for unloading.
+- `LOADTERMINALTIME` and `UNLOADTERMINALTIME` are the timestamps recorded by the driver in the transport record.
+- `TOTALWEIGHT` is `ORDERS.VIKT` — the registered weight. `ORDEREDWEIGHT` is `ORDERS.BESTALLD_VIKT` — the booked weight. They may differ.
+- `LOADWAITTIME` and `UNLOADWAITTIME` are in **minutes**.
+- In compact mode (default), empty strings are omitted and zero numeric values are omitted. In full-structure mode, empty strings appear as self-closing tags (`<FIELD/>`) and zeros appear as `<FIELD>0</FIELD>`.
+- `<CleaningJournal>` is only present when the order has a vehicle cleaning journal. The same journal can be fetched on its own with `GET /RengoringsJournal/{ORDERID}`.
 
 ---
 
-## Validation & Business Rules
+## Best Practices
 
-- All required fields must be present
-- Dates must be formatted as `YYYY-MM-DD`
-- Time must be formatted as `HH:MM`
-- Currency defaults to **SEK** if not provided
-- Total `WEIGHT` is calculated from goods if omitted
-- `DELIVERYTYPE` is read-only and controlled by Dirigera
-- If `ADR = true`, ADR-related fields must be consistent
-- Text fields may contain line breaks, for example in `LOADINFO`, `UNLOADINFO`, road descriptions or goods `INFO`. Send them as JSON escapes: `\n`, `\r\n` or `\r`; the Unicode separators ``, `` and `\u0085` are also accepted. Every line break is stored as a Windows line break (CR LF), so it shows as a new line in Dirigera.
+### Date and Time Fields
+- Dates: `YYYY-MM-DD`
+- Times: `HH:MM` (24-hour)
+- Combined datetimes: `YYYY-MM-DDTHH:MM`
 
----
+### Numeric Values
+- Decimal point (`.`), no thousand separators
+- Weight in kilograms (kg)
+- Distance in kilometers (km)
+- Volume in cubic meters (m³)
+- Wait times in minutes
 
-## Example JSON Payload
-
-```json
-{
-  "MessageID": "9f4b6c8a-12d4-4e9a-9f21-7a6b9c123456",
-  "MessageType": "OrderCreation",
-  "SourceSystem": "CustomerERP",
-  "DestinationSystem": "HNT - Dirigera",
-  "Timestamp": "2025-10-06T11:06:22",
-  "Version": "1.0",
-  "Priority": "Normal",
-  "RetryCount": 0,
-  "ORDER": [
-    {
-      "ORDERID": "ORD-2026-000123",
-      "LOADDATE": "2026-01-23",
-      "LOADDATETO": "2026-01-24",
-      "LOADTIME": "10:00",
-      "LOADTIMETO": "12:00",
-      "UNLOADDATE": "2026-01-23",
-      "UNLOADDATETO": "2026-01-30",
-      "UNLOADTIME": "10:00",
-      "UNLOADTIMETO": "12:00",
-      "AVAILABILITYDATE": "2026-01-23",
-      "CUSTOMERID": "601050",
-      "CUSTOMERNAME": "Example Customer AB",
-      "CUSTOMERPHONE": "+4678898989",
-      "CUSTOMEREMAIL": "order@examplecustomer.se",
-      "CUSTOMERORDERID": "CUST-PO-987654",
-      "CONTACT": "Anna Andersson",
-      "CONTACTEMAIL": "anna.andersson@examplecustomer.se",
-      "CONTACTTELEFONNR": "+4613131313",
-      "SYSTTEMPARTNER": "CustomerERP",
-      "SENDER": "Sender Name",
-      "SENDERADRESS": "Road 123",
-      "SENDERCITY":"A City",
-      "SENDERPOSTCODE": "99999",
-      "SENDERCOUNTRY": "Sverige",
-      "SENDERZONE":"Zone 1",
-      "SENDERROADDESCRIPTION": "Turn right at the lights",
-      "SENDERREFERENCE": "3145 321",
-      "SENDERCONTACT": "Maria",
-      "SENDERPHONENO": "+46 78 34 34 34",
-      "SENDERNOTIFICATIONMODE": "Phone",
-      "RECEIVER": "Receiver Name",
-      "RECEIVERADRESS": "Road 321",
-      "RECEIVERCITY":"Another City",
-      "RECEIVERPOSTCODE": "98323",
-      "RECEIVERCOUNTRY": "Danmark",
-      "RECEIVERZONE":"Zone 3",
-      "RECEIVERROADDESCRIPTION": "Use the left entrance",
-      "RECEIVERREFERENCE": "31234123",
-      "RECEIVERCONTACT": "Erik",
-      "RECEIVERHONENO": "+46703 321 32",
-      "RECEIVERNOTIFICATIONMODE": "Phone",
-      "ORDERSTATUS": "Ny",
-      "ECONOMYSTATUS": "Ej fakturerad",
-      "LITTERA": "STEHER02",
-      "WAYBILLNO": "1234567891",
-      "OPERATION": "Jordbruk Tank",
-      "LINE": "Red line",
-      "DELIVERYTYPE": "Direct",
-      "DELIVERYCONDITIONS": "100054-100R",
-      "LOADINFO": "Access via main gate. Call contact upon arrival.",
-      "UNLOADINFO": "Vägkod Drank: 210006207. Stärk: 210006208.",
-      "TRANSPORTTYPE": "Jordbruk",
-      "RESOURCETYPE": "Tankbil",
-      "VEHICLETYPE": "Bil+Släp",
-      "CURRENCY": "SEK",
-      "WEIGHT": 40000,
-      "ADR": false,
-      "ADDITIONS": [
-        {
-          "DELIVERYTODOOR": true
-        },
-        {
-          "HOMEDELIVERY": true
-        },
-        {
-          "REARLIFT": true
-        },
-        {
-          "CRANEUNLOAD": false
-        },
-        {
-          "TRUCKLOSSA": true
-        },
-        {
-          "HEATED": 10
-        },
-        {
-          "COLD": -3
-        }
-      ],
-      "KM": 446,
-      "GOODS": [
-        {
-          "WEIGHT": 40000,
-          "AMOUNT": 1,
-          "TYPE": "Bulk",
-          "LENGTH": 1.0,
-          "WIDTH": 2.54,
-          "HEIGHT": 1.0,
-          "KOLLI": 0,
-          "KOLLITYPE": "Bulk",
-          "MATERIAL": "Agricultural fertilizer",
-          "MATERIALLOCATION": "Ängelholm",
-          "MARKING": "Batch-2026-01",
-          "INFO": "Handle with care. Keep dry.",
-          "GODSID": "GDS-00004567",
-          "WEIGHSLIPNO": "WS-123456",
-          "STACKABLE": false,
-          "FLM": 13.3,
-          "PPL": 8,
-          "M3": 3,
-          "ADR": false,
-          "EWC": "",
-          "UN": "",
-          "ADRClass": "",
-          "ADRWEIGHT": 0,
-          "TYPEOFGOODS": "Terrakomp Lutande"
-        }
-      ]
-    }
-  ]
-}
-```
-
-## Minimum required JSON
-
-```json
-{
-  "MessageID": "6e3b1b2a-9f24-4f4e-9c88-2c1c0e5f1234",
-  "MessageType": "OrderCreation",
-  "SourceSystem": "CustomerERP",
-  "DestinationSystem": "HNT - Dirigera",
-  "Timestamp": "2025-10-06T11:06:22",
-  "Version": "1.0",
-  "ORDER": [
-    {
-      "ORDERID": "ORD-2026-000001",
-      "LOADDATE": "2026-01-23",
-      "UNLOADDATE": "2026-01-23",
-      "CUSTOMERID": "601050",
-      "CUSTOMERNAME": "Example Customer AB",
-      "SENDER": "Sender Name",
-      "SENDERADRESS": "Road 123",
-      "SENDERCITY": "A City",
-      "SENDERPOSTCODE": "99999",
-      "SENDERCOUNTRY": "Sverige",
-      "RECEIVER": "Receiver Name",
-      "RECEIVERADRESS": "Road 321",
-      "RECEIVERCITY": "Another City",
-      "RECEIVERPOSTCODE": "98323",
-      "RECEIVERCOUNTRY": "Danmark",
-      "GOODS": [
-        {
-          "WEIGHT": 40000
-        }
-      ]
-    }
-  ]
-}
-
-
+### Character Encoding
+- Always UTF-8
+- XML declaration: `<?xml version="1.0" encoding="UTF-8"?>`
