@@ -21,7 +21,7 @@ X-API-KEY: your-api-key
 ```bash
 curl -H "X-API-KEY: your-api-key" \
      -H "Accept: application/json" \
-     https://api.hnt.se/OrderStatus/86733
+     https://api.hnt.se/OrderStatus/FILTEST2-150656-P01
 ```
 
 ---
